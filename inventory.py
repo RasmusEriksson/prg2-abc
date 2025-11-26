@@ -5,12 +5,10 @@ current_inventory = None
 
 #class for a basic item which inventory inherits from, allows all items to be used.
 class item:
-    def __init__(self, name: str, description: str, visual: str = "I", ):
+    def __init__(self, name: str, description: str, visual: str = "Item", ):
         self.name = name
         self.description = description
         self.visual = visual
-    def use(self):
-        print(self.name,"has been used!")
 
 #class for each slot, makes the contents more easily accessible
 class slot:
@@ -56,11 +54,17 @@ def inventory_choose(inv):
 
 class inventory(item):
     def __init__(self, dimensions: dict, parent = None, spawn_loot: bool = False):
-        self.visual = "B"
+        self.visual = "Bag"
         self.name = "Bag"
         self.description = "This is an inventory you can access"
+        self.nested_level = 1
 
         self.parent = parent
+
+        #Allows inventories and bags to check how many ancestors they have
+        if self.parent:
+            self.nested_level += parent.nested_level
+        
         self.contents = {}
 
         #establishes dimensions in two variables so that both width and height are easy to access.
@@ -77,7 +81,8 @@ class inventory(item):
             for i_y in range(1,self.y + 1):
                 new_item = None
 
-                if spawn_loot:
+                #spawns in loot randomly, makes sure that loot won't spawn if nested deeper than 3 levels to avoid infinite recursion
+                if spawn_loot and self.nested_level < 4:
                     random_val = random.randint(1,max_val)
                     
                     
@@ -85,29 +90,16 @@ class inventory(item):
                         max_val -= 1
                         rand_x = random.randint(1,5)
                         rand_Y = random.randint(1,5)
-                        #new inventories don't spawn loot as it would allow for infinite recursion, thus making the program freeze.
                         new_item = inventory(inv_dimensions(rand_x,rand_Y),self,True)
 
-                        print("inventory made")
                     elif random_val > 3:
                         new_item = item("thingamabob", "this exists")
 
-                        print("item_made")
 
 
                 new_column[str(i_y)] = slot(new_item)
             #Adds the created column to given x position to the contents matrix
             self.contents[str(i_x)] = new_column
-
-    def use(self):
-
-        #super().use() calls the original "use()" function from the item class whenever use() is called from inventory
-        super().use()
-
-        #assigns the current inventory to be self and then prints it, allows you to go into new bags whenever you use them in the same way you would use an item.
-        global current_inventory
-        current_inventory = self
-        print_inventory(self)
 
 
 def print_inventory(inv):
@@ -138,18 +130,7 @@ def print_inventory(inv):
         print(row_middle)
         print(row_clamp_visual)
     print("\n")
-    inventory_choose(inv)
+    #inventory_choose(inv)
 
 
 
-
-    
-
-
-
-    
-
-#Makes an inventory with the dimensions x:6, y:4
-current_inventory = inventory(inv_dimensions(6,4),None,True)
-
-print_inventory(current_inventory)
